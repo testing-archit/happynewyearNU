@@ -26,10 +26,11 @@ test('it comes in pieces', async () => {
 test('it plays in her midnight note, and stops when the note closes', async () => {
   const b = await chromium.launch({ channel: 'chrome' }); try {
     const c = await b.newContext({ viewport: { width: 390, height: 664 } }); await c.addCookies([{ name: 'avni', value: 'owner', url: late.base }]); const p = await c.newPage(), bad: string[] = []; p.on('pageerror', (e) => bad.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); });
-    await p.goto(late.base + '/api/2027'); await p.waitForSelector('html[data-ready]'); await p.click('#mid.open'); await p.waitForFunction(() => (document.getElementById('film') as HTMLVideoElement).readyState >= 1);
+    await p.goto(late.base + '/api/2027'); await p.waitForSelector('html[data-ready]'); await p.waitForFunction(() => (document.getElementById('note') as HTMLDialogElement).open, undefined, { timeout: 8000 }); /* by itself, the first time */ await p.waitForFunction(() => (document.getElementById('film') as HTMLVideoElement).readyState >= 1);
     assert.ok(await p.evaluate(async () => { const v = document.getElementById('film') as HTMLVideoElement; v.muted = true; await v.play(); await new Promise((r) => setTimeout(r, 500)); return v.currentTime > 0.1; }), 'plays');
     fs.mkdirSync('shots', { recursive: true }); await p.screenshot({ path: 'shots/film.png' });
     await p.locator('#fly').scrollIntoViewIfNeeded(); await p.click('#fly'); await p.waitForFunction(() => { const v = document.getElementById('film') as HTMLVideoElement; return v.paused && v.hidden; });
+    await p.waitForTimeout(900); await p.reload(); await p.waitForSelector('#mid.open'); await p.waitForTimeout(2600); assert.equal(await p.evaluate(() => (document.getElementById('note') as HTMLDialogElement).open), false, 'only the first time');
     await p.click('#mid'); await p.waitForFunction(() => !(document.getElementById('film') as HTMLVideoElement).hidden); assert.deepEqual(bad, []);
   } finally { await b.close(); }
 });
