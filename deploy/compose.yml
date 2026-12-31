@@ -1,0 +1,22 @@
+# Runs next to the app on the same machine, in /srv/newyear. Nothing is built there: the plain Node image runs these files as they are.
+name: newyear
+services:
+  newyear:
+    image: node:24-alpine
+    command: ["node", "--max-old-space-size=48", "server.ts"]
+    working_dir: /site
+    user: node
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.3
+    environment: { HOST: 0.0.0.0, PORT: "4180", APP_URL: "http://avni:4170", NODE_ENV: production }
+    volumes: ["./site:/site:ro"]
+    networks: { mp098: { aliases: [newyear] } }   # only the shared Caddy and the app can reach it
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4180/api/2027/health"], interval: 60s, timeout: 4s, start_period: 10s }
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+networks:
+  mp098: { external: true, name: mp098_default }

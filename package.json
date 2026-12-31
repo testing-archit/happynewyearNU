@@ -1,0 +1,16 @@
+{
+  "name": "happynewyear",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-timeout=120000 test/*.test.ts",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fontsource-variable/host-grotesk": "^6.0.1",
+    "@fontsource/rozha-one": "^6.0.0",
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.0.0"
+  }
+}

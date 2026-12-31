@@ -1,0 +1,4 @@
+:root{--night:#07070c;--raise:#191922;--line:#3b3b49;--pink:#e0196b;--gold:#ffb21a;--ink:#fff;--dim:#c3c3cf;--f:'Host Grotesk',system-ui,sans-serif;--d:'Rozha One',Georgia,serif}
+.shelf{display:grid;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin:14px 0 30px}.shelf button{display:block;padding:0;border:0;background:none;color:var(--ink);font:500 15px/1.25 var(--f);text-align:left;cursor:pointer;touch-action:manipulation}.shelf svg{display:block;width:100%;margin-bottom:8px;border-radius:5%;transition:transform .15s}.shelf button:active svg{transform:scale(.95) rotate(-2deg)}
+@media(min-width:620px){.shelf{grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 18px}}@media(hover:hover){.shelf button:hover svg{transform:rotate(-2deg)}}
+.grp{margin:0;text-align:left;font:400 26px/1.1 var(--d)}
