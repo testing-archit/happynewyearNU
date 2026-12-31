@@ -19,3 +19,9 @@ deploy/connect.sh on     # the app's address serves it, and the lantern button l
 deploy/connect.sh off    # back to how it was
 ```
 `connect.sh` adds a few marked lines to the shared Caddy file on the server. If that file is ever sent again from the app's repo, run `connect.sh on` once more. To remove the site for good, switch it off, then on the server run `docker compose down` in `/srv/newyear`.
+
+## What is kept, and taking it down
+
+Everything people make here sits in `/srv/newyear/data` on the server: `saved.json` (hers), `shared.json` (lists for two), `rooms.json` (open games) and `voice/` (a line a month). The first change of each day keeps a copy of the day before, for 14 days, on the same server.
+
+`deploy/connect.sh off` takes the pages off her site and keeps all of it. `deploy/connect.sh on` brings them back as they were.
