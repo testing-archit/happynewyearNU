@@ -5,7 +5,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: { fail-fast: false, matrix: { part: [rooms, lanterns, together] } }
+    strategy: { fail-fast: false, matrix: { part: [rooms, lanterns, together, more] } }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

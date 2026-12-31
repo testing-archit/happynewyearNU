@@ -1,0 +1,12 @@
+# Looks in now and then. If the site stops answering, the run fails and GitHub emails the owner of this repo.
+name: is it up
+on: { schedule: [{ cron: '7,37 * * * *' }], workflow_dispatch: {} }
+permissions: {}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { SITE: '${{ secrets.SITE }}' }
+        run: |
+          for path in / /api/2027/health; do ok=0; for i in 1 2 3; do curl -fsS -m 15 -o /dev/null "$SITE$path" && ok=1 && break; sleep 20; done; [ $ok = 1 ] || { echo "No answer from $path"; exit 1; }; done

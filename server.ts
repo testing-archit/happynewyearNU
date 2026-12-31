@@ -67,6 +67,14 @@ function change(me: Me, b: any) {
   } else { const i = list.findIndex((l) => l.id === b.id); if (i < 0) return all; if (b.op === 'done') list[i].done = !list[i].done; else if (b.op === 'remove') list.splice(i, 1); else throw new Problem(400, 'Bad request'); }
   store('shared', all); return all;
 }
+/** One sung line a month, only for her. */
+const VOICES = path.join(process.env.DATA_DIR ?? path.join(import.meta.dirname, 'data'), 'voice'), clip = (n: string) => path.join(VOICES, n);
+const voices = () => Object.fromEntries(fs.existsSync(VOICES) ? fs.readdirSync(VOICES).filter((f) => /^\d+\.audio$/.test(f)).map((f) => [parseInt(f), 1]) : []);
+async function keepVoice(n: string, req: IncomingMessage) {
+  const type = /^audio\/(mp4|webm|ogg|aac|mpeg)\b/.exec(req.headers['content-type'] ?? '')?.[0]; if (!type || Number(n) > 11) throw new Problem(400, 'Bad request');
+  const parts: Buffer[] = []; let size = 0; for await (const b of req) { size += b.length; if (size > 1_500_000) throw new Problem(413, 'That recording is too long.'); parts.push(b); } if (size < 200) throw new Problem(400, 'That recording is empty.');
+  fs.mkdirSync(VOICES, { recursive: true }); if (fs.existsSync(clip(`${n}.audio`))) fs.renameSync(clip(`${n}.audio`), clip(`${n}.before`)); fs.writeFileSync(clip(`${n}.audio`), Buffer.concat(parts)); fs.writeFileSync(clip(`${n}.type`), type); return voices();
+}
 /** Nothing of the note leaves the server before midnight in India. */
 const MIDNIGHT = Date.parse(process.env.MIDNIGHT ?? '2027-01-01T00:00:00+05:30');
 function midnight() { const f = path.join(import.meta.dirname, 'private', 'midnight.json'), there = fs.existsSync(f), now = Date.now(); return { now, at: MIDNIGHT, there, ...(there && now >= MIDNIGHT ? { note: JSON.parse(fs.readFileSync(f, 'utf8')) } : {}) }; }
@@ -81,7 +89,7 @@ const words = (): { name: string; months: [string, string][]; photo?: number } =
 const safe = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const part = (f: string) => fs.readFileSync(path.join(import.meta.dirname, 'pages', f), 'utf8');
 function html(res: ServerResponse, name: string) {
-  let page = fs.readFileSync(path.join(import.meta.dirname, 'pages', `${name}.html`), 'utf8').replace('/*KIT*/', () => part('fonts.css') + part('kit.css')).replace('/*LABELS*/', () => part('kit.js'));
+  let page = fs.readFileSync(path.join(import.meta.dirname, 'pages', `${name}.html`), 'utf8').replace('/*KIT*/', () => part('fonts.css') + part('kit.css')).replace('/*LABELS*/', () => part('kit.js')).replace('/*MORE*/', () => part('more.js'));
   if (name === 'lanterns') { const w = words(); page = page.replace('__NAME__', () => safe(w.name)).replace('__PHOTO__', () => String(Number.isInteger(w.photo) ? w.photo : -1)).replace('__MONTHS__', () => JSON.stringify(w.months).replace(/</g, '\\u003c')); }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': RULES }); res.end(page);
 }
@@ -97,13 +105,15 @@ export const server = http.createServer(async (req, res) => {
     if (me.role !== 'admin') throw new Problem(404, 'Not found');
     // The lanterns are only hers. Anyone else who may be here gets the games for two.
     if (page) return p === AT ? (me.owner ? html(res, 'lanterns') : go(res, `${AT}/together`)) : html(res, 'together');
-    let out: unknown;
+    let out: unknown, voice: string | undefined;
     if (m === 'POST' && p === `${AT}/rooms`) out = make(me, key((await read(req)).key));
     else if (m === 'POST' && room?.[2]) out = join(me, code, key((await read(req)).key));
     else if (m === 'POST' && room) out = move(code, await read(req));
     else if (m === 'GET' && room && !room[2]) { const r = find(code); out = view(code, r, seatOf(r, key(req.headers['x-seat'])), Number(url.searchParams.get('v') ?? -1)); }
     else if (p === `${AT}/shared`) out = m === 'POST' ? change(me, await read(req)) : lists();
     else if (me.owner && p === `${AT}/saved`) out = m === 'POST' ? save(await read(req)) : load<Saved>('saved', {});
+    else if (me.owner && m === 'GET' && p === `${AT}/voice`) out = voices();
+    else if (me.owner && (voice = /^\/api\/2027\/voice\/(\d{1,2})$/.exec(p)?.[1])) { if (m === 'POST') out = await keepVoice(voice, req); else { if (!fs.existsSync(clip(`${voice}.audio`))) throw new Problem(404, 'Not found'); res.writeHead(200, { 'Content-Type': fs.readFileSync(clip(`${voice}.type`), 'utf8') }); return void res.end(fs.readFileSync(clip(`${voice}.audio`))); } }
     else if (me.owner && m === 'GET' && p === `${AT}/midnight`) out = midnight();
     else throw new Problem(404, 'Not found');
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out));
