@@ -26,4 +26,16 @@ test('there are never too many rooms', async () => {
   const first = (await t.call('POST', R, { key: 'f'.repeat(24) })).json.code; for (let i = 0; i < 40; i++) await t.call('POST', R, { key: `k${i}`.padEnd(24, 'z') });
   assert.equal((await t.call('GET', `${R}/${first}`, undefined, OWNER, 'f'.repeat(24))).status, 404);
 });
-test('nothing private can be committed', () => { const root = path.join(import.meta.dirname, '..'); assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /^private$/m); const own = path.join(root, 'private', 'words.json'); if (!fs.existsSync(own)) return; const w = JSON.parse(fs.readFileSync(own, 'utf8')), page = fs.readFileSync(path.join(root, 'pages', 'lanterns.html'), 'utf8'); for (const [, line] of w.months) assert.ok(!page.includes(line)); assert.ok(!page.includes(w.name)); });
+test('her saved things: the latest wins, only for her', async () => {
+  const S = `${P}/saved`; assert.equal((await t.call('GET', S, undefined, OTHER)).status, 404); assert.equal((await t.call('POST', S, { items: { jar: { t: 5, v: ['a'] } } })).json.jar.v[0], 'a');
+  assert.deepEqual((await t.call('POST', S, { items: { jar: { t: 3, v: ['old'] }, bingo: { t: 1, v: [1] } } })).json.jar.v, ['a']); assert.deepEqual((await t.call('GET', S)).json.bingo.v, [1]); assert.equal((await t.call('POST', S, { items: { '../x': { t: 9, v: 1 } } })).status, 400); assert.equal((await t.call('POST', S, { items: { big: { t: 9, v: 'x'.repeat(40_001) } } })).status, 400);
+  const copies = fs.readdirSync(path.join(t.dir, 'copies')); assert.equal(copies.length, 1); assert.match(copies[0], /^\d{4}-\d\d-\d\d-saved\.json$/);
+});
+test('shared lists', async () => {
+  const S = `${P}/shared`, add = (list: string, text: string, more = {}) => t.call('POST', S, { op: 'add', list, text, ...more }, OTHER); const one = (await add('bucket', 'See the sea')).json.bucket[0]; assert.equal(one.by, 'Other'); assert.equal((await add('bucket', 'see the SEA')).json.bucket.length, 1);
+  assert.equal((await t.call('POST', S, { op: 'done', list: 'bucket', id: one.id })).json.bucket[0].done, true); assert.equal((await add('questions', 'No options')).status, 400); assert.equal((await add('questions', 'Tea?', { options: ['Yes', 'No'] })).json.questions[0].options.length, 2); assert.equal((await add('secrets', 'x')).status, 400); assert.equal((await t.call('POST', S, { op: 'remove', list: 'bucket', id: one.id })).json.bucket.length, 0); assert.equal((await t.call('GET', S, undefined, MEMBER)).status, 404);
+});
+test('the midnight note is only for her, and says nothing before its time', async () => {
+  const r = await t.call('GET', `${P}/midnight`); assert.equal((await t.call('GET', `${P}/midnight`, undefined, OTHER)).status, 404); assert.ok(Date.parse('2027-01-01T00:00:00+05:30') === r.json.at); if (r.json.now < r.json.at) assert.ok(!('note' in r.json));
+});
+test('nothing private can be committed', () => { const root = path.join(import.meta.dirname, '..'); assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /^private$/m); assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /^data$/m); const own = path.join(root, 'private', 'words.json'); if (!fs.existsSync(own)) return; const w = JSON.parse(fs.readFileSync(own, 'utf8')), page = fs.readFileSync(path.join(root, 'pages', 'lanterns.html'), 'utf8'); for (const [, line] of w.months) assert.ok(!page.includes(line)); assert.ok(!page.includes(w.name)); });
