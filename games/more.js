@@ -1,4 +1,7 @@
-/* Singing games, and what lasts through 2027. */
+// Singing games, and what lasts through 2027.
+import {LABEL,ART,EXTRA,DRAW,SOUND,BUZZ,WIN,BACK} from './kit.js';
+
+export default function more(){
 {const {show,note,mem,rnd,reg,onLeave,say}=K,$=i=>document.getElementById(i),qa=s=>[...$('gv').querySelectorAll(s)],esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),row=h=>`<div class="row gap">${h}</div>`,go=(id,t)=>`<button class="go" id="${id}">${t}</button>`,soft=(id,t)=>`<button class="soft" id="${id}">${t}</button>`,line='<p id="st" aria-live="polite"></p>',KEEP='<p class="tiny">Saved with your app.</p>',MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const today=()=>new Date(window.avniNow?.()??Date.now()),key=(d=today())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,mix=a=>{a=[...a];for(let i=a.length;i--;){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},some=(n,a,b)=>`${n} ${n===1?a:b}`;
 const COL=['#e0196b','#ff5a36','#ffb21a','#ffe08a','#2fc9a5','#46b8f2','#a46bff'],SW=['Sa','re','Re','ga','Ga','Ma','ma','Pa','dha','Dha','ni','Ni'],KEYS=['A','A#','B','C','C#','D','D#','E','F','F#','G','G#'],sa=()=>mem('sa')??0,saHz=()=>220*2**(sa()/12),keys=()=>`<label class="lab">Your Sa<select id="sa">${KEYS.map((k,i)=>`<option value="${i}" ${i===sa()?'selected':''}>${k}</option>`).join('')}</select></label>`,onKey=f=>{$('sa').onchange=()=>{mem('sa',+$('sa').value);f?.()}};
@@ -54,4 +57,5 @@ if(S(2,20,24))reg('Through 2027','holi','Holi splash','Throw colour everywhere',
 if(S(8,15,15))reg('Through 2027','bday','Happy birthday','Blow out the candles',()=>{voice('Happy birthday','Make a wish, then blow into the phone.',g=>{let left=5,puff=0;return{step(e,d,t){night(g,'#4b1160','#e0196b');g.fillStyle='#fff';g.fillRect(70,240,220,100);g.fillStyle='#ffb21a';g.fillRect(70,240,220,22);puff=e.vol>.25?puff+d:Math.max(0,puff-d);if(puff>.35){puff=0;left--;BUZZ(12)}for(let i=0;i<5;i++){const x=100+i*40;g.fillStyle=COL[i];g.fillRect(x-5,190,10,50);if(i<left)dot(g,x+Math.sin(t*8+i)*e.vol*9,178,9,'#ffe08a')}if(left<=0)return 'Wish made. Happy birthday!'}}})});
 if(S(9,27,31))reg('Through 2027','diwali','Light the house','Tap every diya',()=>{show('Light the house',`<div class="doors dark">${'<button aria-label="Diya"></button>'.repeat(24)}</div>`+line);say('Tap each one.');let n=0;qa('.doors button').forEach((b,i)=>b.onclick=()=>{if(b.classList.contains('on'))return;b.classList.add('on');b.innerHTML=ART('diya');note(261.63*2**([0,2,4,7,9,12][n%6]/12),.6);n++;say(n===24?'All twelve pairs lit. Happy Diwali!':`${n} lit`)})});
 window.SEASON=S(0,13,16)?['Kite days are here','kite']:S(2,20,24)?['Happy Holi','holi']:S(8,15,15)?['Happy birthday','bday']:S(9,27,31)?['Happy Diwali','diwali']:null;
+}
 }

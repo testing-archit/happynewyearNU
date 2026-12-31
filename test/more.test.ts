@@ -1,15 +1,17 @@
 // Singing games with a made-up singer, and what opens on certain days of 2027.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { OTHER, OWNER, start } from './app.ts';
+import { OTHER, OWNER, ROOT, start } from './app.ts';
 let t: Awaited<ReturnType<typeof start>>, b: Browser; const errors: string[] = [];
 before(async () => { t = await start(); b = await chromium.launch({ channel: 'chrome' }); }); after(async () => { await b.close(); t.stop(); });
 /** hz: what the pretend singer sings. 0 is a mic that is not allowed. */
 const visit = async (when: string, hz = 220) => {
   const ctx = await b.newContext({ viewport: { width: 360, height: 700 }, acceptDownloads: true }), [name, value] = OWNER.split('='); await ctx.addCookies([{ name, value, url: t.base }]); const p = await ctx.newPage(); p.setDefaultTimeout(7000); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await p.addInitScript(({ when, hz }) => { const d = Date.parse(when) - Date.now(); (window as any).avniNow = () => Date.now() + d; navigator.mediaDevices.getUserMedia = async () => { if (!hz) throw new DOMException('no', 'NotAllowedError'); const A = new AudioContext(), o = A.createOscillator(), g = A.createGain(), out = A.createMediaStreamDestination(); o.type = 'sawtooth'; o.frequency.value = hz; g.gain.value = 0.4; (window as any).mic = { o, g, A }; o.connect(g).connect(out); o.start(); return out.stream; }; }, { when, hz });
-  await p.goto(`${t.base}/api/2027`); await p.click('#play'); await p.click('#more'); return p;
+  await p.goto(`${t.base}/api/2027`); await p.waitForSelector('html[data-ready]'); await p.click('#play'); await p.click('#more'); return p;
 };
 const st = (p: Page) => p.innerText('#st'), open = async (p: Page, g: string) => { if (await p.isVisible('#gb')) await p.click('#gb'); await p.locator(`.shelf [data-g=${g}]`).click(); }, shot = async (p: Page, n: string) => { assert.ok(await p.evaluate(() => { const d = document.getElementById('games')!; return d.scrollWidth <= d.clientWidth; }), `${n} fits`); await p.screenshot({ path: `shots/more-${n}.png` }); }, says = (p: Page, r: RegExp, ms = 7000) => p.waitForFunction((r) => new RegExp(r).test(document.getElementById('st')?.textContent ?? ''), r.source, { timeout: ms });
 
@@ -38,7 +40,7 @@ test('things that open on their day', async () => {
   await Promise.all([
     (async () => { const p = await visit('2026-12-31T22:00:00+05:30'); await open(p, 'doors'); await p.locator('[data-n="0"]').click({ force: true }); assert.match(await st(p), /opens on 1 January/); await open(p, 'months'); await says(p, /1 January/); assert.ok(!(await p.isVisible('#g'))); for (const g of ['holi', 'bday', 'diwali']) assert.equal(await p.locator(`[data-g=${g}]`).count(), 0); })(),
     (async () => { const p = await visit('2027-01-14T10:00:00+05:30'); await p.click('text=Kite days are here'); await open(p, 'doors'); await p.click('[data-n="13"]'); assert.match(await st(p), /kites/); await p.locator('[data-n="14"]').click({ force: true }); assert.match(await st(p), /15 January/); await shot(p, 'doors'); await open(p, 'when'); await p.click('[data-n="0"]'); await shot(p, 'when');
-      await open(p, 'daily'); const shown = (await p.locator('.letters button').allInnerTexts()).map((x) => x.toLowerCase()), words: string[] = JSON.parse(`[${(await (await p.context().request.get(`${t.base}/api/2027`)).text()).match(/WORDS27=\[(.*?)\]/)![1].replace(/'/g, '"')}]`), w = words.find((x) => [...x].sort().join() === [...shown].sort().join())!; assert.notEqual(shown.join(''), w); await shot(p, 'daily'); for (const c of w) await p.locator(`.letters button:not([disabled]):text-is("${c.toUpperCase()}")`).first().click(); await says(p, /Correct!/); await open(p, 'daily'); assert.match(await st(p), /Done for today/);
+      await open(p, 'daily'); const shown = (await p.locator('.letters button').allInnerTexts()).map((x) => x.toLowerCase()), words: string[] = JSON.parse(`[${fs.readFileSync(path.join(ROOT, 'games/more.js'), 'utf8').match(/WORDS27=\[(.*?)\]/)![1].replace(/'/g, '"')}]`), w = words.find((x) => [...x].sort().join() === [...shown].sort().join())!; assert.notEqual(shown.join(''), w); await shot(p, 'daily'); for (const c of w) await p.locator(`.letters button:not([disabled]):text-is("${c.toUpperCase()}")`).first().click(); await says(p, /Correct!/); await open(p, 'daily'); assert.match(await st(p), /Done for today/);
       await open(p, 'capsule'); await p.fill('#to', 'made up <b>letter</b>'); await p.click('#g'); await open(p, 'capsule'); assert.match(await st(p), /in 351 days/); assert.ok(!(await p.innerText('#gv')).includes('made up')); await open(p, 'recap'); await shot(p, 'recap'); await p.waitForTimeout(1000); const q = await visit('2027-12-31T10:00:00+05:30'); await open(q, 'capsule'); assert.equal(await q.innerText('.paper'), 'made up <b>letter</b>'); })(),
     (async () => { const p = await visit('2027-03-22T10:00:00+05:30'); await p.click('.top2 [data-g=holi]'); for (const x of [80, 180, 260]) await p.locator('#ar').click({ position: { x, y: x } }); await shot(p, 'holi'); })(),
     (async () => { const p = await visit('2027-09-15T10:00:00+05:30'); await p.click('.top2 [data-g=bday]'); await p.click('#g'); await says(p, /Happy birthday/); await shot(p, 'bday'); })(),

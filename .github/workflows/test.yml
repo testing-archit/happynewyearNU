@@ -6,10 +6,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy: { fail-fast: false, matrix: { part: [rooms, lanterns, together, more] } }
+    services:
+      db: { image: 'postgres:19-alpine', env: { POSTGRES_PASSWORD: test }, ports: ['55432:5432'], options: '--health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30' }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund
-      - run: npm run check
+      - run: npm run build && npm run check
       - run: node --test --test-timeout=180000 test/${{ matrix.part }}.test.ts
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t newyear . && docker compose config -q

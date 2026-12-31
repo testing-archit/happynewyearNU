@@ -1,27 +1,31 @@
-# Happy New Year
+# New Year site
 
-New Year pages that sit beside a private app for a while: twelve lanterns, 32 small games and rituals, and 14 games for two people.
+Twelve lanterns, about sixty small games, and games for two on one phone or two. It lives inside a private app for as long as it's switched on, and only asks that app who is signed in.
 
-- **`server.ts`**: a small Node 24 server with no packages. It asks the app who is signed in (`/api/me`), so there is no second sign-in. Rooms for two phones live in memory only.
-- **`pages/lanterns.html`**: the lanterns, and the games inside them. Only the app's owner sees it, at `/api/2027`.
-- **`pages/together.html`**: games for two, on one phone or on two with a four-letter code, at `/api/2027/together`. Admins only.
-- **`private/words.json`**: the name and the twelve messages. **It is never committed.** Copy `words.example.json` there to start.
+Next.js 16 and React, with a Postgres of its own. Both run in Docker.
 
-The address starts with `/api/` because the app's offline worker leaves those paths alone. Under any other path it would keep these pages as the app's home page.
+| Where | What |
+|---|---|
+| `app/api/2027` | The two pages and every address. All of it is under `/api/2027`, so the app's offline copy leaves it alone |
+| `lib` | The database, rooms for two phones, and what is saved |
+| `games` | The games. They draw on the page and on canvas themselves, and load in the browser once React has drawn the scene |
+| `styles` | One file for each page, and what they share |
+| `private` | The words written for her. Never in git and never in the image |
+| `deploy` | What runs on the server, releasing, and switching it on and off |
 
-## Run and test
-`npm ci`, then `npm test` (needs Chrome) and `npm run check`. Pictures of every game go to `shots/`.
+## Working on it
 
-## Put it live, connect it, and take it away
-```sh
-deploy/release.sh        # sends the files and starts the site
-deploy/connect.sh on     # the app's address serves it, and the lantern button leads here
-deploy/connect.sh off    # back to how it was
-```
-`connect.sh` adds a few marked lines to the shared Caddy file on the server. If that file is ever sent again from the app's repo, run `connect.sh on` once more. To remove the site for good, switch it off, then on the server run `docker compose down` in `/srv/newyear`.
+    npm install
+    cp words.example.json private/words.json
+    docker compose up --build        # the site and its database, with the app on port 4170
+    npm run build && npm test        # needs Docker for the test database, and Chrome
 
-## What is kept, and taking it down
+## Releasing
 
-Everything people make here sits in `/srv/newyear/data` on the server: `saved.json` (hers), `shared.json` (lists for two), `rooms.json` (open games) and `voice/` (a line a month). The first change of each day keeps a copy of the day before, for 14 days, on the same server.
+    deploy/release.sh       # builds, tests, sends the image; goes back by itself if the new one isn't healthy
+    deploy/connect.sh on    # shows it on the app's address
+    deploy/connect.sh off   # takes it off again and keeps everything people made
 
-`deploy/connect.sh off` takes the pages off her site and keeps all of it. `deploy/connect.sh on` brings them back as they were.
+## What is kept
+
+Postgres, in `/srv/newyear/db` on the server. Her own things keep how each day began for two weeks, removed list lines stay out of sight, and each month's recording keeps the one before it. Every release also saves a full copy in `/srv/newyear/dumps`, and the last ten stay. All of this is on the same machine.

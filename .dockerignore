@@ -1,0 +1,10 @@
+node_modules
+.next
+shots
+private
+data
+db
+.env*
+.git
+test
+deploy

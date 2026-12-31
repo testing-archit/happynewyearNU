@@ -1,0 +1,14 @@
+# For trying it on this Mac: docker compose up --build, then http://localhost:4180/api/2027 with the app running on port 4170.
+services:
+  site:
+    build: .
+    ports: ["127.0.0.1:4180:4180"]
+    environment: { APP_URL: "http://host.docker.internal:4170", DATABASE_URL: "postgres://newyear:local@db:5432/newyear" }
+    volumes: ["./private:/private:ro"]
+    depends_on: { db: { condition: service_healthy } }
+  db:
+    image: postgres:19-alpine
+    environment: { POSTGRES_USER: newyear, POSTGRES_DB: newyear, POSTGRES_PASSWORD: local }
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD", "pg_isready", "-q", "-U", "newyear", "-h", "127.0.0.1"], interval: 2s, retries: 30 }
+volumes: { db: {} }
