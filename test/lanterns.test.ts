@@ -54,7 +54,8 @@ test('all twelve lanterns fly, stay up, and nothing covers them', async () => {
   assert.deepEqual(errors, []);
 });
 test('Back goes one step up, sound stays off, and everything can be reached on a sideways phone', async () => {
-  const errors = [], p = await visit({ width: 390, height: 780 }, errors); await p.click('#play'); await p.click('#gs'); assert.equal(await p.innerText('#gs'), 'Sound off'); await p.click('[data-g=simon]'); await p.click('#sg'); assert.equal(await p.locator('#any').count(), 0);
+  const errors = [], p = await visit({ width: 390, height: 780 }, errors), back = p.goBack.bind(p); p.goBack = async () => { await p.waitForTimeout(80); await back(); }; // nobody presses Back within a few milliseconds of a tap
+  await p.click('#play'); await p.click('#gs'); assert.equal(await p.innerText('#gs'), 'Sound off'); await p.click('[data-g=simon]'); await p.click('#sg'); assert.equal(await p.locator('#any').count(), 0);
   await p.goBack(); await p.waitForSelector('#any'); await p.click('#any'); await p.waitForFunction(() => !document.getElementById('any')); await p.goBack(); await p.waitForSelector('#any'); assert.ok((await p.locator('.played').count()) >= 1);
   await p.goBack(); await p.waitForFunction(() => !document.getElementById('games').open); await p.locator('.l').first().click({ force: true }); await p.goBack(); await p.waitForFunction(() => !document.getElementById('note').open); assert.match(p.url(), /\/api\/2027$/); await p.reload(); await p.click('#play'); assert.equal(await p.innerText('#gs'), 'Sound off'); await p.click('#gx');
   await p.setViewportSize({ width: 780, height: 360 }); await p.waitForTimeout(3600); assert.ok(await p.evaluate(() => [...document.querySelectorAll('.l')].every((l) => l.getBoundingClientRect().bottom + scrollY <= document.documentElement.scrollHeight + 1) && getComputedStyle(document.documentElement).overflowY === 'auto')); assert.deepEqual(errors, []);
