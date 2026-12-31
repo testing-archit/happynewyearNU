@@ -10,7 +10,7 @@ Next.js 16 and React, with a Postgres of its own. Both run in Docker.
 | `lib` | The database, rooms for two phones, and what is saved |
 | `games` | The games. They draw on the page and on canvas themselves, and load in the browser once React has drawn the scene |
 | `styles` | One file for each page, and what they share |
-| `private` | The words written for her. Never in git and never in the image |
+| `private` | The words and the film made for her (`words.json`, `midnight.json`, `film.mp4`). Never in git and never in the image |
 | `deploy` | What runs on the server, releasing, and switching it on and off |
 
 ## Working on it

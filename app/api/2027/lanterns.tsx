@@ -23,6 +23,6 @@ export function Lanterns({ name, months, photo }: { name: string; months: [strin
       <button id="play">Games</button>
     </main>
     <dialog id="games" aria-labelledby="gh"><nav><button className="soft" id="gb">All games</button><button className="soft" id="gs" /><button className="soft" id="gx">Lanterns</button></nav><h2 id="gh" /><div id="gv" /></dialog>
-    <dialog id="note" aria-labelledby="m"><h2 id="m" /><p id="t" /><ul id="pr" hidden /><button className="go" id="fly">Let it fly</button></dialog>
+    <dialog id="note" aria-labelledby="m"><h2 id="m" /><p id="t" /><ul id="pr" hidden /><video id="film" hidden controls playsInline preload="metadata" aria-label="Your New Year film" /><button className="go" id="fly">Let it fly</button></dialog>
   </>;
 }

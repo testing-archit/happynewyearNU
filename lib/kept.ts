@@ -51,5 +51,8 @@ export const keepVoice = (m: number, type: string, audio: Buffer) => q('INSERT I
 /** The words written for her are on the server only, never in the code. */
 const mine = (f: string) => path.join(/*turbopackIgnore: true*/ process.env.PRIVATE_DIR ?? '/private', f);
 export function words(): { name: string; months: [string, string][]; photo?: number } { const f = process.env.WORDS ?? mine('words.json'); return fs.existsSync(/*turbopackIgnore: true*/ f) ? JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ f, 'utf8')) : (example as any); }
+const AT = () => Date.parse(process.env.MIDNIGHT ?? '2027-01-01T00:00:00+05:30');
 /** Nothing of the note leaves the server before midnight in India. */
-export function midnight() { const at = Date.parse(process.env.MIDNIGHT ?? '2027-01-01T00:00:00+05:30'), f = mine('midnight.json'), there = fs.existsSync(/*turbopackIgnore: true*/ f), now = Date.now(); return { now, at, there, ...(there && now >= at ? { note: JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ f, 'utf8')) } : {}) }; }
+/** Her film, once it's midnight. */
+export function film() { const f = mine('film.mp4'); return Date.now() >= AT() && fs.existsSync(/*turbopackIgnore: true*/ f) ? f : null; }
+export function midnight() { const at = AT(), f = mine('midnight.json'), there = fs.existsSync(/*turbopackIgnore: true*/ f), now = Date.now(); return { now, at, there, ...(there && now >= at ? { note: JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ f, 'utf8')), film: !!film() } : {}) }; }

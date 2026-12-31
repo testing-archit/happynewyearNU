@@ -5,7 +5,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: { fail-fast: false, matrix: { part: [rooms, lanterns, together, more] } }
+    strategy: { fail-fast: false, matrix: { part: [rooms, lanterns, together, more, film] } }
     services:
       db: { image: 'postgres:19-alpine', env: { POSTGRES_PASSWORD: test }, ports: ['55432:5432'], options: '--health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30' }
     steps:
