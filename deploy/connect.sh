@@ -2,6 +2,7 @@
 # connect.sh on: the app's address also serves this site, and its lantern button leads here.
 # connect.sh off: those lines go away and the app is as it was. The app's own code is never touched.
 set -eu; HOST=${HOST:-avni-azure}; case "${1:-}" in on|off) ;; *) echo "Use: connect.sh on|off"; exit 1;; esac
+if [ "$1" = on ]; then ssh "$HOST" "sudo docker exec edge-caddy-1 wget -qO- http://newyear:4180/api/2027/health" >/dev/null 2>&1 || { echo "The site is not running, so nothing was changed. Run release.sh first."; exit 1; }; fi
 ssh "$HOST" "MODE=$1 python3 -" <<'PY'
 import os, re, subprocess, sys
 f, mode = '/srv/edge/caddy/Caddyfile', os.environ['MODE']; old = open(f).read()

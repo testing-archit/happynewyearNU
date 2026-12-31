@@ -14,7 +14,7 @@ const known = new Map<string, { me: Me | null; at: number }>();
 async function whoIs(req: IncomingMessage): Promise<Me | null> {
   const c = /(?:^|;\s*)avni=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1]; if (!c) return null;
   const k = crypto.createHash('sha256').update(c).digest('hex'), hit = known.get(k); if (hit && Date.now() - hit.at < 30_000) return hit.me;
-  const res = await fetch(`${APP}/api/me`, { headers: { cookie: `avni=${c}` }, signal: AbortSignal.timeout(5000) }).catch(() => null); if (!res?.ok) throw new Problem(503, 'App se baat nahi ho pa rahi. Thodi der mein try karo.');
+  const res = await fetch(`${APP}/api/me`, { headers: { cookie: `avni=${c}` }, signal: AbortSignal.timeout(5000) }).catch(() => null); if (!res?.ok) throw new Problem(503, 'The app isn’t answering. Try again in a bit.');
   const me = ((await res.json()) as { me: Me | null }).me; if (known.size > 200) known.clear(); known.set(k, { me, at: Date.now() }); return me;
 }
 
@@ -23,8 +23,8 @@ interface Room { seats: Seat[]; v: number; state: string; at: number }
 /** Rooms are only kept in memory, and go after a while. */
 const rooms = new Map<string, Room>();
 const key = (v: unknown) => { if (typeof v !== 'string' || !/^[\w-]{16,64}$/.test(v)) throw new Problem(400, 'Bad request'); return v; };
-const find = (code: string) => { const r = rooms.get(code); if (!r || Date.now() - r.at > IDLE) throw new Problem(404, 'Ye room nahi mila. Code phir se dekho.'); return r; };
-const seatOf = (r: Room, k: string) => { const i = r.seats.findIndex((s) => s.key === k); if (i < 0) throw new Problem(403, 'Is room mein tum nahi ho.'); r.seats[i].seen = r.at = Date.now(); return i; };
+const find = (code: string) => { const r = rooms.get(code); if (!r || Date.now() - r.at > IDLE) throw new Problem(404, 'That room wasn’t found. Check the code.'); return r; };
+const seatOf = (r: Room, k: string) => { const i = r.seats.findIndex((s) => s.key === k); if (i < 0) throw new Problem(403, 'You’re not in this room.'); r.seats[i].seen = r.at = Date.now(); return i; };
 /** The state is only sent when it's newer than what the phone already has. */
 const view = (code: string, r: Room, seat: number, has = -1) => ({ code, seat, v: r.v, now: Date.now(), players: r.seats.map((s) => ({ name: s.name, here: Date.now() - s.seen < 8000 })), ...(has === r.v ? {} : { state: JSON.parse(r.state) }) });
 function make(me: Me, k: string) {
@@ -34,20 +34,20 @@ function make(me: Me, k: string) {
   const r: Room = { seats: [{ key: k, name: me.name, seen: now }], v: 0, state: '{"g":""}', at: now }; rooms.set(code, r); return view(code, r, 0);
 }
 function join(me: Me, code: string, k: string) {
-  const r = find(code); if (!r.seats.some((s) => s.key === k)) { if (r.seats.length > 1) throw new Problem(409, 'Is room mein do log pehle se hain.'); r.seats.push({ key: k, name: me.name, seen: Date.now() }); }
+  const r = find(code); if (!r.seats.some((s) => s.key === k)) { if (r.seats.length > 1) throw new Problem(409, 'This room already has two people.'); r.seats.push({ key: k, name: me.name, seen: Date.now() }); }
   return view(code, r, seatOf(r, k));
 }
 /** Both phones can move at once: the later one gets the newer state back and tries its move again on that. */
 function move(code: string, b: any) {
   const r = find(code), seat = seatOf(r, key(b.key)); if (b.v !== r.v) return { ...view(code, r, seat), late: true };
   if (!b.state || typeof b.state !== 'object' || Array.isArray(b.state)) throw new Problem(400, 'Bad request');
-  const state = JSON.stringify(b.state); if (state.length > BIG) throw new Problem(413, 'Ye bahut bada ho gaya. Naya khel shuru karo.');
+  const state = JSON.stringify(b.state); if (state.length > BIG) throw new Problem(413, 'That got too big. Start a new game.');
   r.state = state; r.v++; return view(code, r, seat, r.v);
 }
 
 async function read(req: IncomingMessage) {
   if (!/^application\/json/.test(req.headers['content-type'] ?? '')) throw new Problem(400, 'Bad request');
-  const parts: Buffer[] = []; let size = 0; for await (const b of req) { size += b.length; if (size > 2 * BIG) throw new Problem(413, 'Ye bahut bada ho gaya. Naya khel shuru karo.'); parts.push(b); }
+  const parts: Buffer[] = []; let size = 0; for await (const b of req) { size += b.length; if (size > 2 * BIG) throw new Problem(413, 'That got too big. Start a new game.'); parts.push(b); }
   try { const v = JSON.parse(Buffer.concat(parts).toString('utf8')); if (v && typeof v === 'object') return v; } catch { /* below */ } throw new Problem(400, 'Bad request');
 }
 /** The name and the twelve messages are private, so they aren't in the repo: see README. */
@@ -67,7 +67,7 @@ export const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x'), m = req.method === 'HEAD' ? 'GET' : req.method, p = url.pathname.replace(/\/$/, '');
     if (p === `${AT}/health`) return void res.end('ok');
     const room = /^\/api\/2027\/rooms\/([A-Za-z]{4})(\/join)?$/.exec(p), code = room?.[1].toUpperCase() ?? '', page = m === 'GET' && (p === AT || p === `${AT}/together`), me = await whoIs(req);
-    if (!me) { if (page) return go(res, '/'); throw new Problem(401, 'Pehle app mein sign in karo.'); }
+    if (!me) { if (page) return go(res, '/'); throw new Problem(401, 'Sign in to the app first.'); }
     if (me.role !== 'admin') throw new Problem(404, 'Not found');
     // The lanterns are only hers. Anyone else who may be here gets the games for two.
     if (page) return p === AT ? (me.owner ? html(res, 'lanterns') : go(res, `${AT}/together`)) : html(res, 'together');
@@ -81,7 +81,7 @@ export const server = http.createServer(async (req, res) => {
   } catch (e) {
     if (!(e instanceof Problem)) console.error(e instanceof Error ? e.message : 'Unknown error');
     if (res.headersSent) return void res.destroy();
-    res.writeHead(e instanceof Problem ? e.status : 500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e instanceof Problem ? e.message : 'Kuch gadbad hui. Phir se karo.' }));
+    res.writeHead(e instanceof Problem ? e.status : 500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e instanceof Problem ? e.message : 'Something went wrong. Try again.' }));
   }
 });
 if (import.meta.main) { server.listen(Number(process.env.PORT ?? 4180), process.env.HOST ?? '127.0.0.1'); for (const s of ['SIGTERM', 'SIGINT'] as const) process.on(s, () => process.exit(0)); }

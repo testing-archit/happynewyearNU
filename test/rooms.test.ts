@@ -7,7 +7,7 @@ import { MEMBER, OTHER, OWNER, start } from './app.ts';
 let t: Awaited<ReturnType<typeof start>>; before(async () => { t = await start(); }); after(() => t.stop());
 const A = 'a'.repeat(24), B = 'b'.repeat(24), C = 'c'.repeat(24), P = '/api/2027', R = `${P}/rooms`;
 test('who may see what', async () => {
-  const hers = await t.call('GET', P); assert.equal(hers.status, 200); assert.match(hers.text, /You ke naam/); assert.doesNotMatch(hers.text, /__(NAME|MONTHS)__|(?:src|href)="https?:/); assert.match(hers.headers.get('content-security-policy')!, /default-src 'none'/); assert.equal(hers.headers.get('cache-control'), 'no-store');
+  const hers = await t.call('GET', P); assert.equal(hers.status, 200); assert.match(hers.text, /for You/); assert.doesNotMatch(hers.text, /__(NAME|MONTHS)__|(?:src|href)="https?:/); assert.match(hers.headers.get('content-security-policy')!, /default-src 'none'/); assert.equal(hers.headers.get('cache-control'), 'no-store');
   const other = await t.call('GET', P, undefined, OTHER); assert.equal(other.status, 302); assert.equal(other.headers.get('location'), `${P}/together`); assert.equal((await t.call('GET', `${P}/together`, undefined, OTHER)).status, 200);
   for (const u of [P, `${P}/together`]) { const out = await t.call('GET', u, undefined, ''); assert.equal(out.status, 302); assert.equal(out.headers.get('location'), '/'); assert.equal((await t.call('GET', u, undefined, MEMBER)).status, 404); }
   for (const [cookie, want] of [['', 401], [MEMBER, 404]] as const) for (const [m, u] of [['POST', R], ['POST', `${R}/ABCD/join`], ['GET', `${R}/ABCD`], ['POST', `${R}/ABCD`]]) assert.equal((await t.call(m, u, m === 'POST' ? { key: A } : undefined, cookie)).status, want, `${m} ${u}`);

@@ -1,4 +1,4 @@
-/* One printed label for each game, like the ones on boxes of crackers. */
+/* One printed label for each game, like the ones on boxes of fireworks. */
 const LABEL=(()=>{const P='#e0196b',M='#ffb21a',B='#1450a8',G='#0b7d5c',R='#e23a1c',K='#0a0a10',N='#4b1160',W='#fff',
 c=(x,y,r,f=W)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,p=(d,f=W)=>`<path d="${d}" fill="${f}"/>`,l=(d,s=W,w=4)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,b=(x,y,w,h,f=W,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,t=(x,y,s,v,f=W)=>`<text x="${x}" y="${y}" font-family="Rozha One" font-size="${s}" text-anchor="middle" fill="${f}">${v}</text>`,
 burst=(x,y,a,z,n,f,w=4)=>l(Array.from({length:n},(_,i)=>{const q=i/n*6.283,C=Math.cos(q),S=Math.sin(q);return `M${(x+a*C).toFixed(1)} ${(y+a*S).toFixed(1)}L${(x+z*C).toFixed(1)} ${(y+z*S).toFixed(1)}`}).join(''),f,w),petals=(x,y,r,n,f,w=5)=>Array.from({length:n},(_,i)=>`<ellipse cx="${x}" cy="${y-r}" rx="${w}" ry="${r*.55}" fill="${f}" transform="rotate(${i*360/n} ${x} ${y})"/>`).join(''),
